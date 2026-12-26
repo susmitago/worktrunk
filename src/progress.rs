@@ -941,7 +941,9 @@ pub fn format_bytes(n: u64) -> String {
     const UNITS: &[&str] = &["B", "KiB", "MiB", "GiB", "TiB"];
     let mut size = n as f64;
     let mut unit = 0;
-    while size >= 1024.0 && unit < UNITS.len() - 1 {
+    // From 1023.95 on, one decimal place rounds to 1024.0, which belongs to the
+    // next unit. Bytes are whole, so the threshold changes nothing for them.
+    while size >= 1023.95 && unit < UNITS.len() - 1 {
         size /= 1024.0;
         unit += 1;
     }
@@ -1023,6 +1025,12 @@ mod tests {
         assert_eq!(format_bytes(1_536), "1.5 KiB");
         assert_eq!(format_bytes(1_048_576), "1.0 MiB");
         assert_eq!(format_bytes(1_610_612_736), "1.5 GiB");
+        // A rounded 1024.0 is shown in the next unit; TiB has none.
+        assert_eq!(format_bytes(1_023), "1023 B");
+        assert_eq!(format_bytes(1_048_524), "1023.9 KiB");
+        assert_eq!(format_bytes(1_048_525), "1.0 MiB");
+        assert_eq!(format_bytes(1_073_741_823), "1.0 GiB");
+        assert_eq!(format_bytes(1 << 50), "1024.0 TiB");
     }
 
     #[test]
